@@ -112,47 +112,6 @@
     text-decoration-color: var(--c, var(--color-paper));
   }
 
-  /* Cursor customizado (só em mouse) */
-  .cursor {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 60;
-    width: 12px;
-    height: 12px;
-    margin: -6px 0 0 -6px;
-    border-radius: 999px;
-    background: var(--cursor-c, var(--color-paper));
-    pointer-events: none;
-    transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1), height 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      margin 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease, opacity 200ms ease;
-    opacity: 0;
-  }
-
-  .cursor[data-state="active"] {
-    width: 44px;
-    height: 44px;
-    margin: -22px 0 0 -22px;
-  }
-
-  /* Rótulo dentro do cursor ("Ver") sobre a lista de trabalhos. */
-  .cursor {
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    font-family: var(--font-display);
-    font-size: 0;
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-
-  .cursor[data-state="label"] {
-    width: 84px;
-    height: 84px;
-    margin: -42px 0 0 -42px;
-    font-size: 15px;
-  }
-
   /* Na lista de trabalhos, o projeto sob o mouse fica em destaque e os outros recuam. */
   @media (hover: hover) and (pointer: fine) {
     [data-work-row] {
@@ -165,11 +124,18 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
+    /* Cursor customizado (só em mouse): imagens definidas em initCursor, desenhadas pelo sistema. */
     html.has-cursor,
-    html.has-cursor a,
-    html.has-cursor button,
-    html.has-cursor canvas {
-      cursor: none;
+    html.has-cursor [data-cursor-color] {
+      cursor: var(--cursor-dot);
+    }
+
+    html.has-cursor :is(a, button, canvas, [data-magnetic]) {
+      cursor: var(--cursor-active);
+    }
+
+    html.has-cursor [data-cursor-label][data-cursor-label] {
+      cursor: var(--cursor-label);
     }
   }
 }
