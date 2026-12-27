@@ -369,46 +369,38 @@ function initVideos(): void {
 
 /* ───────────────────────── cursor e detalhes ───────────────────────── */
 
+const CURSOR_DEFAULT_COLOR = '#eeeeec';
+
+/** Círculo em SVG no formato da propriedade CSS `cursor`, com o ponto ativo no centro. */
+function cursorImage(size: number, color: string, fallback: string, label = ''): string {
+  const center = size / 2;
+  const text = label
+    ? `<text x="50%" y="50%" dy=".35em" text-anchor="middle" font-family="system-ui,sans-serif" font-size="15" font-weight="600" fill="#0b0b0b">${label}</text>`
+    : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><circle cx="${center}" cy="${center}" r="${center}" fill="${color}"/>${text}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${center} ${center}, ${fallback}`;
+}
+
+/**
+ * O cursor é desenhado pelo sistema (CSS `cursor`), não por um elemento que persegue o mouse:
+ * assim ele não depende da main thread nem de animação e nunca fica atrás do movimento real.
+ */
 function initCursor(): void {
   if (!finePointer || reducedMotion) return;
 
-  const cursor = document.createElement('div');
-  cursor.className = 'cursor';
-  cursor.setAttribute('aria-hidden', 'true');
-  document.body.append(cursor);
-  document.documentElement.classList.add('has-cursor');
-
-  const moveX = gsap.quickTo(cursor, 'x', { duration: 0.35, ease: 'power3.out' });
-  const moveY = gsap.quickTo(cursor, 'y', { duration: 0.35, ease: 'power3.out' });
-  let pointerX = -100;
-  let pointerY = -100;
-
-  const describe = (target: Element | null): void => {
-    const label = target?.closest<HTMLElement>('[data-cursor-label]')?.dataset.cursorLabel ?? '';
-    const interactive = target?.closest('a, button, canvas, [data-magnetic]');
-    cursor.dataset.state = label ? 'label' : interactive ? 'active' : '';
-    if (cursor.textContent !== label) cursor.textContent = label;
-
-    const color = target?.closest<HTMLElement>('[data-cursor-color]')?.dataset.cursorColor;
-    cursor.style.setProperty('--cursor-c', color ?? '#eeeeec');
+  const root = document.documentElement;
+  const paint = (element: HTMLElement, color: string): void => {
+    element.style.setProperty('--cursor-dot', cursorImage(12, color, 'auto'));
+    element.style.setProperty('--cursor-active', cursorImage(44, color, 'pointer'));
+    const label = element.dataset.cursorLabel;
+    if (label) element.style.setProperty('--cursor-label', cursorImage(84, color, 'pointer', label));
   };
 
-  window.addEventListener(
-    'pointermove',
-    (event) => {
-      pointerX = event.clientX;
-      pointerY = event.clientY;
-      cursor.style.opacity = '1';
-      moveX(pointerX);
-      moveY(pointerY);
-      describe(event.target instanceof Element ? event.target : null);
-    },
-    { passive: true },
-  );
-
-  // Rolar muda o que está sob o cursor sem disparar pointermove.
-  window.addEventListener('scroll', () => describe(document.elementFromPoint(pointerX, pointerY)), { passive: true });
-  document.addEventListener('pointerleave', () => (cursor.style.opacity = '0'));
+  paint(root, CURSOR_DEFAULT_COLOR);
+  document.querySelectorAll<HTMLElement>('[data-cursor-color]').forEach((element) => {
+    paint(element, element.dataset.cursorColor ?? CURSOR_DEFAULT_COLOR);
+  });
+  root.classList.add('has-cursor');
 }
 
 function initHeader(): void {
